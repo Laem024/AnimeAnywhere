@@ -1,0 +1,11 @@
+spring:
+  config:
+    import: optional:file:${user.dir}/.env[.properties]
+
+  web:
+    error:
+      include-message: always
+      include-stacktrace: always
+      include-exception: true
+      include-binding-errors: always
+      include-path: always

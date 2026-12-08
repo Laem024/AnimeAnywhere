@@ -1,0 +1,9 @@
+services:
+  postgres:
+    restart: "no"
+
+    volumes:
+      - postgres-ci:/var/lib/postgresql
+
+volumes:
+  postgres-ci:

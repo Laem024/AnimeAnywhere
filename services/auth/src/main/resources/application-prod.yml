@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-exception: false
+      include-binding-errors: never
+      include-path: never

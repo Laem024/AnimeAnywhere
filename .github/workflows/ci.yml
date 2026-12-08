@@ -1,0 +1,83 @@
+name: AnimeAnywhere CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment: env
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: ${{ vars.DB_PORT }}
+      DB_NAME: ${{ vars.DB_NAME }}
+      DB_USERNAME: ${{ secrets.DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
+
+      - name: Validate database environment
+        run: |
+          echo "DB_NAME: ${DB_NAME:+SET}"
+          echo "DB_PORT: ${DB_PORT:+SET}"
+          echo "DB_USERNAME: ${DB_USERNAME:+SET}"
+          echo "DB_PASSWORD: ${DB_PASSWORD:+SET}"
+
+      - name: Start PostgreSQL
+        run:  |
+          docker compose \
+              -f compose.yml \
+              -f compose.ci.yml \
+              up -d --wait --wait-timeout 60 postgres
+
+      - name: Build and run tests
+        run: ./mvnw -B -ntp clean verify
+
+      - name: Show Docker logs on failure
+        if: failure()
+        run: |
+          docker compose \
+             -f compose.yml \
+             -f compose.ci.yml \
+             logs --no-color postgres
+
+      - name: Stop Docker containers
+        if: always()
+        run: |
+          docker compose \
+             -f compose.yml \
+             -f compose.ci.yml \
+             down --volumes --remove-orphans
